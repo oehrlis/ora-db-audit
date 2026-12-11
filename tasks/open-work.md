@@ -1,4 +1,33 @@
-# ora-db-audit - Task Backlog
+# ora-db-audit - Open Work
+
+Renamed from `tasks/todo.md` on 2026-12-11 (one checkbox file per repo).
+
+## v1.11.0 preparation (2026-12-11, branch feat/v1.11.0-prep)
+
+Scope today: fixes and release preparation only - no tag, no push, no GitHub release.
+
+| Task | Status |
+| --- | --- |
+| Noise-signature query (rules N1-N3, never-filter list) as SQL plus report section | open -> today |
+| CIS label per DB version (19c `5.1.x`, 23ai/26ai `5.x`) in sql/17, sql/23, sql/24 and the report | open -> today |
+| `bin/ora-db-audit.sh` aborts with `CDPATH` set | open -> today |
+| CI syntax gate for Python 3.6 (`tools/*.py`) | open -> today |
+| Anonymizer schema type `KEEP_MULTILINE` (currently WARN + KEEP) | open -> today |
+| CHANGELOG + VERSION 1.11.0 | open -> today, no tag |
+| One GitHub issue per fix, PR with `Closes #n` | not today - outward-facing, decision Stefan |
+| `tasks/` tracked in this public repo (rule: gitignored + worknotes symlink) | not today - decision Stefan |
+
+### Session decisions (reversible)
+
+- [x] Version 1.11.0 (minor): new query and report section, no breaking change
+- [x] Noise rules are reported as counts per rule, never silently removed from other sections - the report shows
+  what a filter would hide; the trail and the other sections stay complete
+- [x] Rule N2 (Oracle Text internals) is generic: it applies only in schemas that own a `CTXSYS` domain index
+  (`DBA_INDEXES.ITYP_OWNER = 'CTXSYS'`), no fixed schema name
+
+### Progress
+
+- [-] Step 1: inventory and trail (this file)
 
 ## Completed
 
