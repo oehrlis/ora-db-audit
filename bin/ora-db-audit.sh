@@ -86,9 +86,11 @@ AI_OP_PATH=""
 EXPORT_SIEM_FORMAT=""
 EXPORT_SIEM_OUTPUT=""
 PYTHON_BIN=""
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CDPATH= keeps cd from echoing a matched CDPATH entry into the substitution
+# (with CDPATH set, the result would be two lines and every path breaks).
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 # Repo root = one level up (bin/ -> repo).
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(CDPATH='' cd -- "${SCRIPT_DIR}/.." >/dev/null && pwd)"
 # Read version from VERSION file; fall back to hardcoded value.
 if [[ -r "${REPO_ROOT}/VERSION" ]]; then
     SCRIPT_VERSION="$(tr -d '[:space:]' < "${REPO_ROOT}/VERSION")"
@@ -948,7 +950,7 @@ run() {
     # directory that contains the bundle file (not ${PWD}/audit_bundle).
     if [[ -n "${FROM_BUNDLE}" && ${OUTPUT_DIR_EXPLICIT} -eq 0 ]]; then
         local bundle_abs
-        bundle_abs="$(cd "$(dirname "${FROM_BUNDLE}")" && pwd)"
+        bundle_abs="$(CDPATH='' cd -- "$(dirname "${FROM_BUNDLE}")" >/dev/null && pwd)"
         OUTPUT_DIR="${bundle_abs}"
     fi
 

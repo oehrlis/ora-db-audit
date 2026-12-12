@@ -40,6 +40,18 @@ require_sqlplus() {
 }
 
 # ---------------------------------------------------------------------------
+# CDPATH must not break path resolution (cd echoes the matched directory)
+# ---------------------------------------------------------------------------
+
+@test "--version works with CDPATH set and a relative script path" {
+    mkdir -p "${BATS_TEST_TMPDIR}/cdp/bin"
+    cd "${BATS_TEST_DIRNAME}/../.."
+    CDPATH=".:${BATS_TEST_TMPDIR}/cdp" run bash bin/ora-db-audit.sh --version
+    [ "${status}" -eq 0 ]
+    [ "${output}" = "$(tr -d '[:space:]' < VERSION)" ]
+}
+
+# ---------------------------------------------------------------------------
 # Unknown flag
 # ---------------------------------------------------------------------------
 

@@ -24,7 +24,7 @@ set -o pipefail
 
 SCRIPT_NAME=$(basename "$0")
 readonly SCRIPT_NAME
-REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+REPO_ROOT=$(CDPATH='' cd -- "$(dirname "$0")/.." >/dev/null && pwd)
 readonly REPO_ROOT
 readonly VERSION_FILE="${REPO_ROOT}/VERSION"
 readonly CHANGELOG_FILE="${REPO_ROOT}/CHANGELOG.md"
