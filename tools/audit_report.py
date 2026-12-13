@@ -1074,6 +1074,57 @@ def _row_get(row, idx):
     return row[idx]
 
 
+# ---------------------------------------------------------------------------
+# CIS numbering per DB version
+# ---------------------------------------------------------------------------
+# The five Unified Audit controls carry different numbers per benchmark:
+# CIS 19c v2.0.0 uses 5.1.1-5.1.5 (5.2 there is Traditional Auditing),
+# CIS 23ai/26ai use the flat 5.1-5.5. Bundles and the SQL keep the flat key
+# 5.1-5.5 as the stable id; only the label shown to the reader changes.
+CIS_NUMBERING_19C = "19c"
+CIS_NUMBERING_FLAT = "flat"
+CIS_FLAT_FROM_MAJOR = 23
+
+# Set per report from the bundle (render_report); flat is the default for
+# callers that render single sections without a bundle.
+CIS_NUMBERING = CIS_NUMBERING_FLAT
+
+
+def detect_cis_numbering(config_data):
+    """Return the CIS numbering for the DB version in 01_config, or None
+    when the version cannot be read (caller decides and says so)."""
+    idx_name = _col_index(config_data, "name")
+    idx_value = _col_index(config_data, "value")
+    if idx_name < 0 or idx_value < 0:
+        return None
+    for row in config_data.get("rows", []):
+        if _row_get(row, idx_name).strip().lower() != "version":
+            continue
+        major = _row_get(row, idx_value).strip().split(".", 1)[0]
+        if not major.isdigit():
+            return None
+        if int(major) < CIS_FLAT_FROM_MAJOR:
+            return CIS_NUMBERING_19C
+        return CIS_NUMBERING_FLAT
+    return None
+
+
+def cis_label(key, numbering=None):
+    """Map a flat CIS key (5.1-5.5) to the label of the active benchmark."""
+    numbering = numbering or CIS_NUMBERING
+    key = key.strip()
+    parts = key.split(".")
+    if (numbering == CIS_NUMBERING_19C and len(parts) == 2
+            and parts[0] == "5" and parts[1] in ("1", "2", "3", "4", "5")):
+        return f"5.1.{parts[1]}"
+    return key
+
+
+def cis_range(numbering=None):
+    """Label range of all five controls, e.g. '5.1-5.5' or '5.1.1-5.1.5'."""
+    return f"{cis_label('5.1', numbering)}-{cis_label('5.5', numbering)}"
+
+
 def _to_int(value, default=0):
     try:
         return int(str(value).strip())
@@ -2140,9 +2191,11 @@ def render_section_06_privileged(file_data, top_n, crit_pkg_data=None,
                             max_rows=top_n)
         out += "\n"
 
-    # --- 6.2 Critical Package Executions (CIS 5.1.3 - ODB_LOC_CRIT_PKG_V2) ---
-    out += section_header(3, t("section.06_2_crit_pkg", lang=LANG))
-    out += t("section.06_2_intro", lang=LANG) + "\n\n"
+    # --- 6.2 Critical Package Executions (CIS key 5.3 - ODB_LOC_CRIT_PKG_V2) ---
+    cis_pkg = cis_label("5.3")
+    out += section_header(3, t("section.06_2_crit_pkg", lang=LANG,
+                               cis_pkg=cis_pkg))
+    out += t("section.06_2_intro", lang=LANG, cis_pkg=cis_pkg) + "\n\n"
     if crit_pkg_data is None:
         out += t("note.csv_missing", lang=LANG,
                  fname="22_crit_pkg_executions.csv") + "\n\n"
@@ -2155,7 +2208,8 @@ def render_section_06_privileged(file_data, top_n, crit_pkg_data=None,
             # (only DBMS_FGA / DBMS_AUDIT_MGMT without ODB_LOC_CRIT_PKG_V2)
             _inv_has_crit_pkg = _policy_active_in_inv(inv_data, "CRIT_PKG")
             if not _inv_has_crit_pkg:
-                out += t("pkg.policy_missing_note", lang=LANG) + "\n\n"
+                out += t("pkg.policy_missing_note", lang=LANG,
+                         cis_pkg=cis_pkg) + "\n\n"
             out += render_table(crit_pkg_data["headers"], rows, max_rows=top_n)
             out += "\n"
 
@@ -3082,10 +3136,17 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
         return out
 
     idx_control = _col_index(file_data, "cis_control")
+    idx_label = _col_index(file_data, "cis_label")
     idx_title = _col_index(file_data, "cis_title")
     idx_verdict = _col_index(file_data, "verdict")
     idx_custom = _col_index(file_data, "custom_policies")
     idx_oracle = _col_index(file_data, "oracle_policies")
+
+    def _label(row):
+        # sql/17 >= 1.11.0 delivers the label from the DB version; older
+        # bundles only carry the flat key - map it from 01_config.
+        label = _row_get(row, idx_label).strip() if idx_label >= 0 else ""
+        return label or cis_label(_row_get(row, idx_control))
 
     # Support both old format (policy_name column) and new format (custom_policies).
     # Old format: idx_custom == -1; fall back to legacy rendering.
@@ -3103,7 +3164,7 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
             v = _row_get(r, idx_verdict).upper()
             vm = {"PASS": "PASS", "WARN": "**WARN**", "FAIL": "**FAIL**"}.get(v, v)
             table_rows.append([
-                _row_get(r, idx_control), _row_get(r, idx_title),
+                _label(r), _row_get(r, idx_title),
                 _row_get(r, idx_policy) if idx_policy >= 0 else "",
                 _row_get(r, idx_exists) if idx_exists >= 0 else "",
                 _row_get(r, idx_enabled) if idx_enabled >= 0 else "",
@@ -3128,7 +3189,7 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
     if partial_count:
         out += t("cis.partial_count", lang=LANG, n=partial_count) + "\n\n"
     if pass_count == len(rows):
-        out += t("cis.all_pass", lang=LANG) + "\n\n"
+        out += t("cis.all_pass", lang=LANG, cis_range=cis_range()) + "\n\n"
 
     table_rows = []
     for r in rows:
@@ -3139,7 +3200,7 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
             "FAIL":    "**FAIL**",
         }.get(verdict, verdict)
         table_rows.append([
-            _row_get(r, idx_control),
+            _label(r),
             _row_get(r, idx_title),
             verdict_marker,
             _row_get(r, idx_custom),
@@ -3155,7 +3216,7 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
     out += "\n" + t("cis.coverage_note", lang=LANG) + "\n"
     out += t("cis.source", lang=LANG) + "\n\n"
     # G-08: 26ai-specific DDL actions note
-    out += t("cis.26ai_ddl_note", lang=LANG) + "\n\n"
+    out += t("cis.26ai_ddl_note", lang=LANG, cis_ddl=cis_label("5.1")) + "\n\n"
 
     # ----------------------------------------------------------------
     # Detail table: policies from inventory that cover CIS requirements
@@ -3169,7 +3230,7 @@ def render_section_09_cis_coverage(file_data, inv_data=None):
         # Build policy -> set of CIS controls mapping from 17 data
         policy_to_cis: Dict[str, List[str]] = {}
         for r in rows:
-            ctrl = _row_get(r, idx_control)
+            ctrl = _label(r)
             for col_idx in (idx_custom, idx_oracle):
                 if col_idx >= 0:
                     for pol in _parse_policy_names(_row_get(r, col_idx)):
@@ -3276,6 +3337,13 @@ def render_report(bundle, classifier, top_n, include_appendix,
     files = bundle["_files"]
     if policy_ddl_map is None:
         policy_ddl_map = {}
+    global CIS_NUMBERING
+    numbering = detect_cis_numbering(files.get("01"))
+    if numbering is None:
+        print("WARN: DB version not found in 01_config - CIS labels use the "
+              "23ai/26ai numbering (5.1-5.5)", file=sys.stderr)
+        numbering = CIS_NUMBERING_FLAT
+    CIS_NUMBERING = numbering
     out = "<!-- markdownlint-disable MD013 MD033 MD060 -->\n"
     out += render_executive_summary(bundle, classifier, top_n)
     out += render_section_01_config(files.get("01"))

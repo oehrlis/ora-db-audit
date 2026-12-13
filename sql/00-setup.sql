@@ -4,8 +4,8 @@
 -- -----------------------------------------------------------------------------
 -- Name......: 00-setup.sql
 -- Author....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
--- Date......: 2026.05.12
--- Revision..: 0.1.0
+-- Date......: 2026.12.11
+-- Revision..: 0.2.0
 -- Purpose...: Shared setup for the audit analysis_pack. Reads parameters
 --             from the environment (ORADBA_LOG, ORADBA_DAYS, ORADBA_TOP_N)
 --             and captures runtime metadata (DBSID, PDB, ISO timestamp).
@@ -63,13 +63,23 @@ COLUMN x_iso NEW_VALUE GENERATED_ISO NOPRINT
 COLUMN x_sid NEW_VALUE DBSID         NOPRINT
 COLUMN x_pdb NEW_VALUE PDB_NAME      NOPRINT
 COLUMN x_ver NEW_VALUE DB_VERSION    NOPRINT
+-- CIS numbering of the five Unified Audit controls: CIS 19c v2.0.0 counts
+-- them 5.1.1-5.1.5, CIS 23ai/26ai 5.1-5.5. Queries keep the flat key 5.1-5.5
+-- and state the numbering in their preamble (# cis_numbering:).
+COLUMN x_cis NEW_VALUE CIS_NUMBERING NOPRINT
 
 SELECT
     TO_CHAR(SYSDATE,     'YYYYMMDD_HH24MISS')                AS x_ts,
     TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM')  AS x_iso,
     LOWER(SYS_CONTEXT('USERENV','INSTANCE_NAME'))            AS x_sid,
     NVL(SYS_CONTEXT('USERENV','CON_NAME'), 'CDB$ROOT')       AS x_pdb,
-    (SELECT version FROM v$instance)                         AS x_ver
+    (SELECT version FROM v$instance)                         AS x_ver,
+    (SELECT CASE
+                WHEN TO_NUMBER(REGEXP_SUBSTR(version, '^[0-9]+')) < 23
+                THEN '19c'
+                ELSE 'flat'
+            END
+     FROM v$instance)                                        AS x_cis
 FROM DUAL;
 
 -- SQL*Plus settings for clean CSV output.
@@ -86,6 +96,6 @@ SET NULL ""
 SET TERMOUT ON
 PROMPT
 PROMPT analysis_pack setup: DBSID=&DBSID PDB=&PDB_NAME days=&days top_n=&top_n sampled=&sampled
-PROMPT analysis_pack setup: LOGDIR=&LOGDIR DB_VERSION=&DB_VERSION
+PROMPT analysis_pack setup: LOGDIR=&LOGDIR DB_VERSION=&DB_VERSION CIS_NUMBERING=&CIS_NUMBERING
 PROMPT
 SET TERMOUT OFF

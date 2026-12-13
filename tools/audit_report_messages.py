@@ -334,7 +334,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> **{n} CIS-Policy/ies vorhanden aber deaktiviert** "
             "(WARN). Policies existieren, sind aber nicht aktiv."
         ),
-        "cis.all_pass": "> Alle CIS 5.1-5.5 Anforderungen vollständig abgedeckt (PASS).",
+        "cis.all_pass": "> Alle CIS {cis_range} Anforderungen vollständig abgedeckt (PASS).",
         "cis.coverage_note": (
             "_Abdeckung wird durch Aktions-Vergleich ermittelt (nicht durch Policy-Namen). "
             "PARTIAL = Policy mit WHEN-Bedingung oder eingeschränktem User-Scope. "
@@ -702,7 +702,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "enthält Aktionen die nur auf Oracle 26ai existieren: "
             "`MLE MODULE`, `MLE ENV`, `DOMAIN`, `PROPERTY GRAPH`. "
             "Auf Oracle 19c werden diese beim Deployment übersprungen "
-            "(ORA-46351). CIS 5.1 Abdeckung gilt unabhängig von der "
+            "(ORA-46351). CIS {cis_ddl} Abdeckung gilt unabhängig von der "
             "installierten DB-Version."
         ),
 
@@ -719,10 +719,10 @@ MESSAGES: Dict[str, Dict[str, str]] = {
 
         # G-04 + G-10: Section 6 subsections
         "section.06_1_priv": "6.1 Privilegierte User-Aktivität",
-        "section.06_2_crit_pkg": "6.2 Kritische Packages - CIS 5.1.3 (ODB_LOC_CRIT_PKG_V2)",
+        "section.06_2_crit_pkg": "6.2 Kritische Packages - CIS {cis_pkg} (ODB_LOC_CRIT_PKG_V2)",
         "section.06_3_dev": "6.3 Developer-Aktivität (BY-USER Policy-Bindungen)",
         "section.06_2_intro": (
-            "EXECUTE-Events auf die 19 CIS Benchmark 5.1.3 kritischen SYS-Packages "
+            "EXECUTE-Events auf die kritischen SYS-Packages aus CIS Benchmark {cis_pkg} "
             "(Scope: `ODB_LOC_CRIT_PKG_V2`). Zeigt wer welches sicherheitskritische "
             "Package wann und von wo ausgeführt hat."
         ),
@@ -738,7 +738,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> ℹ️ **Hinweis:** Keine aktive Policy mit `CRIT_PKG` im Namen gefunden. "
             "Events kommen möglicherweise nur von `ORA$MANDATORY` (DBMS_FGA, "
             "DBMS_AUDIT_MGMT). `ODB_LOC_CRIT_PKG_V2` deployen und aktivieren "
-            "für vollständige CIS 5.1.3 Abdeckung."
+            "für vollständige CIS {cis_pkg} Abdeckung."
         ),
         "dev.policies_found": (
             "**{n} BY-USER Policy-Bindung(en)** für nicht-Standard-Accounts aktiv:"
@@ -1038,7 +1038,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> **{n} CIS policy/ies present but disabled** "
             "(WARN). Policies exist but are not active."
         ),
-        "cis.all_pass": "> All CIS 5.1-5.5 requirements fully covered (PASS).",
+        "cis.all_pass": "> All CIS {cis_range} requirements fully covered (PASS).",
         "cis.coverage_note": (
             "_Coverage determined by action comparison (not policy names). "
             "PARTIAL = policy has WHEN condition or restricted user scope. "
@@ -1399,7 +1399,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "includes actions that only exist on Oracle 26ai: "
             "`MLE MODULE`, `MLE ENV`, `DOMAIN`, `PROPERTY GRAPH`. "
             "On Oracle 19c these are skipped at deployment time "
-            "(ORA-46351). CIS 5.1 coverage applies regardless of "
+            "(ORA-46351). CIS {cis_ddl} coverage applies regardless of "
             "the installed DB version."
         ),
 
@@ -1416,10 +1416,10 @@ MESSAGES: Dict[str, Dict[str, str]] = {
 
         # G-04 + G-10: Section 6 subsections
         "section.06_1_priv": "6.1 Privileged User Activity",
-        "section.06_2_crit_pkg": "6.2 Critical Packages - CIS 5.1.3 (ODB_LOC_CRIT_PKG_V2)",
+        "section.06_2_crit_pkg": "6.2 Critical Packages - CIS {cis_pkg} (ODB_LOC_CRIT_PKG_V2)",
         "section.06_3_dev": "6.3 Developer Activity (BY-USER Policy Bindings)",
         "section.06_2_intro": (
-            "EXECUTE events on the 19 CIS Benchmark 5.1.3 critical SYS packages "
+            "EXECUTE events on the critical SYS packages of CIS Benchmark {cis_pkg} "
             "(scope: `ODB_LOC_CRIT_PKG_V2`). Shows who executed which "
             "security-critical package, when, and from where."
         ),
@@ -1434,7 +1434,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "pkg.policy_missing_note": (
             "> ℹ️ **Note:** No active policy with `CRIT_PKG` in the name found. "
             "Events may come from `ORA$MANDATORY` only (DBMS_FGA, DBMS_AUDIT_MGMT). "
-            "Deploy and enable `ODB_LOC_CRIT_PKG_V2` for full CIS 5.1.3 coverage."
+            "Deploy and enable `ODB_LOC_CRIT_PKG_V2` for full CIS {cis_pkg} coverage."
         ),
         "dev.policies_found": (
             "**{n} BY-USER policy binding(s)** for non-standard accounts active:"

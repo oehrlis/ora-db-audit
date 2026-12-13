@@ -4,8 +4,8 @@
 -- -----------------------------------------------------------------------------
 -- Name......: 17-cis-coverage.sql
 -- Author....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
--- Date......: 2026.07.08
--- Revision..: 1.4.0
+-- Date......: 2026.12.11
+-- Revision..: 1.5.0
 -- Purpose...: CIS Oracle DB Benchmark v2.0 (19c/26ai) coverage check via
 --             action comparison. Instead of checking for hard-coded policy
 --             names (CIS_CDB_*), this query inspects all enabled policies and
@@ -32,6 +32,10 @@
 --             instead of ACTIONS ALL. Explicit-list policies targeting SYS or a
 --             role are accepted as FULL coverage (content-equivalent to ACTIONS ALL
 --             for DBA audit purposes).
+--             cis_control is the stable flat key 5.1-5.5. cis_label is the
+--             number of the benchmark matching the DB version: CIS 19c v2.0.0
+--             counts the controls 5.1.1-5.1.5 (5.2 there is Traditional
+--             Auditing), CIS 23ai/26ai 5.1-5.5.
 -- License...: Apache License Version 2.0
 -- -----------------------------------------------------------------------------
 
@@ -43,7 +47,8 @@ PROMPT # dbsid: &DBSID
 PROMPT # pdb: &PDB_NAME
 PROMPT # generated: &GENERATED_ISO
 PROMPT # cis_controls: 5.1,5.2,5.3,5.4,5.5
-PROMPT # schema: cis_control=KEEP|cis_title=KEEP|verdict=KEEP|custom_policies=KEEP|oracle_policies=KEEP
+PROMPT # cis_numbering: &CIS_NUMBERING
+PROMPT # schema: cis_control=KEEP|cis_title=KEEP|verdict=KEEP|custom_policies=KEEP|oracle_policies=KEEP|cis_label=KEEP
 
 SET MARKUP CSV ON DELIMITER '|' QUOTE OFF
 
@@ -253,7 +258,13 @@ SELECT
         WHEN a.custom_partial_cnt > 0             THEN '(partial) ' || a.custom_partial
         ELSE                                           '(none)'
     END                                                              AS "custom_policies",
-    NVL(a.oracle_policies, '(none)')                                 AS "oracle_policies"
+    NVL(a.oracle_policies, '(none)')                                 AS "oracle_policies",
+    CASE
+        WHEN (SELECT TO_NUMBER(REGEXP_SUBSTR(version, '^[0-9]+'))
+              FROM v$instance) < 23
+            THEN '5.1.' || SUBSTR(c.cis_control, 3)
+        ELSE c.cis_control
+    END                                                              AS "cis_label"
 FROM cis_controls c
 LEFT JOIN coverage_agg a ON a.cis_control = c.cis_control
 ORDER BY c.cis_control;

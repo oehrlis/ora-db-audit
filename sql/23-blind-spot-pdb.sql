@@ -4,8 +4,8 @@
 -- -----------------------------------------------------------------------------
 -- Name......: 23-blind-spot-pdb.sql
 -- Author....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
--- Date......: 2026.08.13
--- Revision..: 0.1.0
+-- Date......: 2026.12.11
+-- Revision..: 0.1.1
 -- Purpose...: Blind-spot report, PDB scope (dba_* views, current container).
 --             Answers "who is audited and who is not" by cross-checking every
 --             database user against the entity assignment of all currently
@@ -67,6 +67,7 @@ PROMPT # dbsid: &DBSID
 PROMPT # pdb: &PDB_NAME
 PROMPT # generated: &GENERATED_ISO
 PROMPT # cis_controls: 5.1,5.2
+PROMPT # cis_numbering: &CIS_NUMBERING
 PROMPT # schema: principal=PSEUDO:DBUSER|oracle_maintained=KEEP|account_status=KEEP|coverage_status=KEEP|cover_paths=KEEP|policy_count=COUNT|ora_supplied_cover=KEEP|via_roles=KEEP|excepted_policies=KEEP|covering_policies=KEEP|account_class=KEEP|login_enabled=KEEP|actionable=KEEP
 
 SET MARKUP CSV ON DELIMITER '|' QUOTE OFF
