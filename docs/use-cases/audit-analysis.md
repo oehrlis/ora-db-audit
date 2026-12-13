@@ -416,6 +416,7 @@ Jede CSV hat eine `# schema:`-Zeile mit Pipe-separierten
 | `TIMESTAMP`     | Zeitstempel, unverändert                                |
 | `BYTES`         | numerisch, unverändert                                  |
 | `REDACT`        | komplett mit `[REDACTED]` ersetzen (Freitext-Felder)    |
+| `KEEP_MULTILINE` | mehrzeiliger Freitext (Policy-DDL): bekannte Werte durch Pseudonyme ersetzt, `schema.objekt` pseudonymisiert, übrige String-Literale `[REDACTED]` - nur `SYS_CONTEXT`-Namespace und -Attribut bleiben lesbar |
 
 ### Patterns-Config-Format
 
