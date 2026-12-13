@@ -27,7 +27,24 @@ Scope today: fixes and release preparation only - no tag, no push, no GitHub rel
 
 ### Progress
 
-- [-] Step 1: inventory and trail (this file)
+- [x] Step 1: inventory and trail (this file) - `44021aa`
+- [x] Step 2: `CDPATH` fix in `bin/ora-db-audit.sh` and `scripts/bump_version.sh`, bats regression test - `5fb6ff2`
+- [x] Step 3: Python 3.6 gate (`scripts/check_py36.py`, `make lint-py36`, CI job `lint-py36` in the
+  `python:3.6-slim` container; negative test: misplaced `__future__` and `dataclasses` both fail) - `2a3dcb2`
+- [x] Step 4: `KEEP_MULTILINE` scrubs policy DDL as free text (finding RA-ora-db-audit-011) - `6c4e591`
+- [x] Step 5: CIS label per DB version: `CIS_NUMBERING` in `sql/00-setup.sql`, column `cis_label` in `sql/17`,
+  `# cis_numbering:` in 17/23/24, report labels from the bundle version - `361c44b`. Checked read-only on lab
+  19c (5.1.1-5.1.5) and 26ai (5.1-5.5)
+- [ ] Step 6: noise signatures N1-N3 (query + report section)
+- [ ] Step 7: CHANGELOG + VERSION 1.11.0, docs
+
+### Findings during the session
+
+- [ ] `sql/17-cis-coverage.sql` runs longer than 60 s in `CDB$ROOT` on 26ai (23.26.4 Free) - pre-existing, the
+  unchanged HEAD version shows the same; 19c returns at once. Analyse the plan (dictionary views, MINUS CTEs)
+  [P2] (due: 2027-01-15)
+- [ ] `tools/anonymize_bundle.py` still copies CSV files without a `# schema:` line unchanged (fail-open,
+  RA-ora-db-audit-012) - not part of this release [P2] (due: 2027-01-15)
 
 ## Completed
 
