@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # CI workflow for ora-db-audit
 # Runs on push/PR to main and on version tags.
-# Jobs: gitleaks, markdownlint, shellcheck, bats, pytest, build-dist (tags only).
+# Jobs: gitleaks, markdownlint, shellcheck, py36 gate, bats, pytest, build-dist (tags only).
 # No Oracle DB connection required - all tests use fixture bundles.
 
 name: CI
@@ -72,6 +72,19 @@ jobs:
       - name: Run bats tests
         run: bats tests/bats/
 
+  lint-py36:
+    name: Python 3.6 syntax gate
+    # tools/ runs on DB hosts with the OS python - Oracle Linux 7 ships 3.6.
+    # actions/setup-python no longer offers 3.6, so the check runs in the
+    # python:3.6-slim container (same as `make lint-py36`).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and import tools/*.py on Python 3.6
+        run: |
+          docker run --rm -v "${PWD}:/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 \
+            python:3.6-slim python scripts/check_py36.py tools
+
   test-pytest:
     name: Python tests (pytest)
     runs-on: ubuntu-latest
@@ -93,7 +106,7 @@ jobs:
     name: Build and release
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ gitleaks, lint-markdown, lint-shell, test-bats, test-pytest ]
+    needs: [ gitleaks, lint-markdown, lint-shell, lint-py36, test-bats, test-pytest ]
     permissions:
       contents: write
     steps:

@@ -119,6 +119,15 @@ help: ## Show this help message
 .PHONY: lint
 lint: lint-shell lint-markdown ## Run all lint checks
 
+PY36_IMAGE ?= python:3.6-slim
+
+.PHONY: lint-py36
+lint-py36: ## Compile + import tools/*.py on Python 3.6 (docker, $(PY36_IMAGE))
+	@command -v docker >/dev/null 2>&1 || { \
+		echo "Error: docker not found - lint-py36 needs it for $(PY36_IMAGE)"; exit 1; }
+	@docker run --rm -v "$(CURDIR):/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 \
+		$(PY36_IMAGE) python scripts/check_py36.py tools
+
 .PHONY: lint-shell
 lint-shell: ## Lint shell scripts with shellcheck
 	@if [[ -z "$(SHELLCHECK)" ]]; then \
