@@ -7,6 +7,15 @@ This project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Removed
+
+- **`tasks/` and `.claude/aitk.toml` from version control** - maintainer work notes
+  (open work, lessons, repo-audit register and reviews) are no longer part of the
+  public tree; `tasks`, `CLAUDE.local.md`, `.claude/aitk.toml`, `prompts/` and
+  `.mcp.json` are gitignored. The history keeps the last tracked state:
+  `git show 1c8239f:tasks/open-work.md`. No effect on the tool or the release
+  tarball.
+
 ## [1.11.0] - 2026-12-16
 
 Noise signatures as a visible, counted filter; CIS labels per DB version;
