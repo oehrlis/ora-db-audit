@@ -39,10 +39,15 @@ Scope today: fixes and release preparation only - no tag, no push, no GitHub rel
   cases, UC-11 in `docs/usage.md` - `a15a174`. Session decision (reversible, 2026-12-16): the N2 action list
   follows the register exactly (`ALTER INDEX` from the draft removed)
 - [x] Step 7: CHANGELOG `[1.11.0] - 2026-12-16`, VERSION 1.11.0 - no tag
-- [ ] Step 8: live run of query 27 on lab 19c and 26ai (no local lab DB was running on 2026-12-16; starting
-  audit26/seclab needs Stefan's OK) - release gate [P1] (due: 2026-12-18)
-- [ ] Step 9 (Stefan's decision, public repo): push branch, PR with `Closes #n` (one issue per fix), merge, tag
-  `v1.11.0`, GitHub release from the CHANGELOG [P1] (due: 2026-12-18)
+- [x] Step 8: live run on seclab db19 (19.27, LABPDB1) and audit26 (23.26.3, AUDITPDB1), approved by Stefan
+  2026-12-16. Query 27 clean on both. Found four pre-existing ORA-00904 failures (queries 10, 14, 19, 22) that the
+  collection reported as done - fixed with FAILED detection and exit 3, issue #10 - `a403dd6`. Session decision
+  (reversible): seclab db26 did not start (recovery area full, ORA-19809) - not cleaned up (shared lab), 26ai run
+  on audit26 instead
+- [ ] Step 9 (approved 2026-12-16): issues #5-#10, PR with `Closes #n`, merge by Stefan, tag `v1.11.0`, GitHub
+  release from the CHANGELOG [P1] (due: 2026-12-18)
+- [ ] seclab db26: recovery area full (ORA-19809/16038), instance terminates at start - oradba-labs owner to decide
+  on cleanup [P2] (due: 2027-01-15)
 
 ### Findings during the session
 
