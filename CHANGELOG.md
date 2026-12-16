@@ -7,8 +7,35 @@ This project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-16
+
+Noise signatures as a visible, counted filter; CIS labels per DB version;
+fixes for `CDPATH`, the Python 3.6 baseline and free-text policy DDL in the
+anonymiser. Report sections and bundle format are backwards compatible: a
+bundle from an older version renders, section 7.6 then names the missing CSV.
+
 ### Added
 
+- **`sql/27-noise-signatures.sql` and report section 7.6 "Noise Signatures"** -
+  counts trail records per report-side noise rule instead of filtering them:
+  N1 (internal `GRANT` from `SYS` to `SYS` on `ORA_TEMP_%`, `ET$%`,
+  `SYS_MTABLE_%` - redefinition, statistics, Data Pump), N2 (DDL on Oracle Text
+  internals `DR$%`, `DR#%`, `SYS_IOT_TOP_%`, `SYS_IL%`, `SYS_LOB%` in a schema
+  that owns a `CTXSYS` domain index) and N3 (`SYS` maintenance of `WRI$_%`,
+  `WRH$_%`, `WRM$_%`, `STATS_ADVISOR_%`). Two more classes are never noise:
+  `N2-ALARM` - a `DR$`/`DR#` object in a schema without a text index, `SYS` and
+  `AUDSYS` included - is reported as a finding at the top of the section, and
+  `NEVER` - the trail itself, `USER$`, privilege, link, password and TDE
+  catalogs, `MLOG$_%`, `AQ$%` - wins over every rule. `filterable = YES` only
+  with `RETURN_CODE = 0`: a failed statement with a noise signature stays
+  visible as a possible probe. The N2 schema list is derived per database
+  (`DBA_INDEXES.ITYP_OWNER = 'CTXSYS'`), no fixed schema name. New use case
+  UC-11 in `docs/usage.md`. The query needs `SELECT` on `DBA_INDEXES`.
+- **Python 3.6 gate** - `scripts/check_py36.py`, `make lint-py36` and the CI job
+  `lint-py36` compile and import every `tools/*.py` in a `python:3.6-slim`
+  container. Negative test: a misplaced `from __future__` and a `dataclasses`
+  import both fail the gate. This is the check that would have caught the
+  v1.9.0 field failure on Oracle Linux 7 before delivery.
 - **Repo audit routine** - `docs/review-lens.md` (crown jewels, invariants `INV-1` to
   `INV-8`, threat model) and `tasks/review-register.md` with stable finding IDs
   `RA-ora-db-audit-NNN`, set up by `/repo-audit --init`. The first run records the
@@ -21,6 +48,14 @@ This project adheres to Semantic Versioning.
 
 ### Changed
 
+- **CIS labels per DB version** - CIS Oracle 19c v2.0.0 numbers the five
+  Unified Audit controls 5.1.1-5.1.5 (5.2 is Traditional Auditing there), CIS
+  23ai/26ai numbers them 5.1-5.5. `sql/00-setup.sql` derives `CIS_NUMBERING`
+  from `v$instance.version`, `sql/17` adds a `cis_label` column, queries 17, 23
+  and 24 state `# cis_numbering:` in their preamble, and the report labels from
+  the bundle's version. The internal key stays 5.1-5.5, so older bundles still
+  render (with the flat labels). Checked read-only on lab 19c (5.1.1-5.1.5) and
+  26ai (5.1-5.5).
 - **Section 8.1 suggests `ALTER AUDIT POLICY ... CONDITION` again** - each tuning
   suggestion now carries a full statement
   `ALTER AUDIT POLICY <name> CONDITION '(<existing>) AND (<new>)' EVALUATE PER <opt>;`
@@ -35,6 +70,17 @@ This project adheres to Semantic Versioning.
 
 ### Fixed
 
+- **`bin/ora-db-audit.sh` aborted with `CDPATH` set** - `$(cd ... && pwd)`
+  printed the directory twice when `CDPATH` matched, so `SCRIPT_DIR` held two
+  lines. Path resolution in `bin/ora-db-audit.sh` and `scripts/bump_version.sh`
+  now runs with `CDPATH` unset and `cd` output discarded; bats regression test.
+- **Anonymiser kept policy DDL unchanged** - the schema type `KEEP_MULTILINE`
+  (`policy_ddl` in `16_policy_ddl.csv`) was unknown and fell back to KEEP with a
+  warning, so `WHEN` conditions with host names, user names and literals left
+  the site verbatim. The data section is now scrubbed as free text: mapped
+  values are replaced, `ON schema.object` names get pseudonyms, every other
+  string literal except the `SYS_CONTEXT` namespace and attribute becomes
+  `[REDACTED]` (finding RA-ora-db-audit-011).
 - **Lesson L-01 / correction C-01 were wrong** - `ALTER AUDIT POLICY ... CONDITION` is
   valid Oracle syntax (lab 2026-11-25: 19.27 and 23.26.3, `CONDITION '...' EVALUATE PER
   INSTANCE` and `CONDITION DROP`). Only `ALTER AUDIT POLICY ... WHEN` is invalid.

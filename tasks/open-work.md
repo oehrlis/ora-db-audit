@@ -35,8 +35,14 @@ Scope today: fixes and release preparation only - no tag, no push, no GitHub rel
 - [x] Step 5: CIS label per DB version: `CIS_NUMBERING` in `sql/00-setup.sql`, column `cis_label` in `sql/17`,
   `# cis_numbering:` in 17/23/24, report labels from the bundle version - `361c44b`. Checked read-only on lab
   19c (5.1.1-5.1.5) and 26ai (5.1-5.5)
-- [ ] Step 6: noise signatures N1-N3 (query + report section)
-- [ ] Step 7: CHANGELOG + VERSION 1.11.0, docs
+- [x] Step 6: noise signatures N1-N3 - `sql/27-noise-signatures.sql`, report section 7.6, fixture and 6 pytest
+  cases, UC-11 in `docs/usage.md` - `a15a174`. Session decision (reversible, 2026-12-16): the N2 action list
+  follows the register exactly (`ALTER INDEX` from the draft removed)
+- [x] Step 7: CHANGELOG `[1.11.0] - 2026-12-16`, VERSION 1.11.0 - no tag
+- [ ] Step 8: live run of query 27 on lab 19c and 26ai (no local lab DB was running on 2026-12-16; starting
+  audit26/seclab needs Stefan's OK) - release gate [P1] (due: 2026-12-18)
+- [ ] Step 9 (Stefan's decision, public repo): push branch, PR with `Closes #n` (one issue per fix), merge, tag
+  `v1.11.0`, GitHub release from the CHANGELOG [P1] (due: 2026-12-18)
 
 ### Findings during the session
 
