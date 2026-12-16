@@ -510,6 +510,7 @@ QUERY_FILES = {
     "24": "24_blind_spot_cdb",
     "25": "25_policy_effectiveness",
     "26": "26_policy_effectiveness_cdb",
+    "27": "27_noise_signatures",
 }
 
 
@@ -2267,6 +2268,10 @@ def render_section_07_security_signals(files, classifier, top_n):
             files.get("25"), files.get("26"), top_n
         )
         out += sec75
+        sec76, _ns_alarm = render_section_07_6_noise_signatures(
+            files.get("27"), top_n
+        )
+        out += sec76
         return out
 
     # --- 7.2.1 Scenario A: Application Context ---
@@ -2396,6 +2401,10 @@ def render_section_07_security_signals(files, classifier, top_n):
         files.get("25"), files.get("26"), top_n
     )
     out += sec75
+    sec76, _ns_alarm = render_section_07_6_noise_signatures(
+        files.get("27"), top_n
+    )
+    out += sec76
     return out
 
 
@@ -2978,6 +2987,110 @@ def render_section_07_5_policy_effectiveness(fd_pdb, fd_cdb, top_n,
     src = "policy_eff.source_cdb" if is_cdb else "policy_eff.source_pdb"
     out += t(src, lang=LANG) + "\n\n"
     return out, len(findings)
+
+
+# Rule order for section 7.6: the alarm first, then the never-filter list,
+# then the filterable signatures.
+_NOISE_RULE_ORDER = ("N2-ALARM", "NEVER", "N1", "N2", "N3")
+
+
+def render_section_07_6_noise_signatures(file_data, top_n):
+    """Section 7.6: noise signatures N1-N3 (27_noise_signatures).
+
+    The query counts what a report-side filter would hide - it never
+    removes anything from the other sections. Records matching N1-N3 with
+    RETURN_CODE = 0 are "filterable"; failed statements with the same
+    signature stay visible. N2-ALARM (Oracle Text internals in a schema
+    without a CTXSYS index) is a finding, NEVER rows are on the
+    never-filter list and must not be hidden by any filter.
+
+    Returns (markdown, alarm_count) - alarm_count is the number of
+    N2-ALARM events.
+    """
+    out = section_header(3, t("section.07_6_noise_sig", lang=LANG))
+    if file_data is None:
+        out += t("noise_sig.csv_missing", lang=LANG) + "\n\n"
+        return out, 0
+
+    out += t("noise_sig.intro", lang=LANG) + "\n\n"
+
+    idx_rule = _col_index(file_data, "rule")
+    idx_sch = _col_index(file_data, "object_schema")
+    idx_act = _col_index(file_data, "action_name")
+    idx_rc = _col_index(file_data, "return_code")
+    idx_flt = _col_index(file_data, "filterable")
+    idx_evt = _col_index(file_data, "events")
+    idx_obj = _col_index(file_data, "distinct_objects")
+    idx_first = _col_index(file_data, "first_seen")
+    idx_last = _col_index(file_data, "last_seen")
+
+    events: Dict[str, int] = {}
+    filterable: Dict[str, int] = {}
+    detail = []
+    for row in file_data.get("rows", []):
+        rule = _row_get(row, idx_rule).strip().upper()
+        if not rule:
+            continue
+        n = _to_int(_row_get(row, idx_evt))
+        events[rule] = events.get(rule, 0) + n
+        if _row_get(row, idx_flt).strip().upper() == "YES":
+            filterable[rule] = filterable.get(rule, 0) + n
+        entry = [
+            rule,
+            _row_get(row, idx_sch),
+            _row_get(row, idx_act),
+            _row_get(row, idx_rc),
+            _row_get(row, idx_flt),
+            fmt_int(n),
+            _row_get(row, idx_obj),
+            _row_get(row, idx_first),
+            _row_get(row, idx_last),
+        ]
+        detail.append(entry)
+
+    if not events:
+        out += t("noise_sig.none", lang=LANG) + "\n\n"
+        out += t("noise_sig.source", lang=LANG) + "\n\n"
+        return out, 0
+
+    alarm_events = events.get("N2-ALARM", 0)
+    if alarm_events:
+        out += t("noise_sig.alarm", lang=LANG, n=fmt_int(alarm_events)) + "\n\n"
+
+    rules = [r for r in _NOISE_RULE_ORDER if r in events]
+    rules += sorted(r for r in events if r not in _NOISE_RULE_ORDER)
+    srows = [[r, fmt_int(events[r]), fmt_int(filterable.get(r, 0))]
+             for r in rules]
+    out += render_table(
+        [t("noise_sig.col_rule", lang=LANG),
+         t("noise_sig.col_events", lang=LANG),
+         t("noise_sig.col_filterable", lang=LANG)],
+        srows,
+    )
+    out += "\n"
+
+    display = detail[:top_n] if top_n else detail
+    out += "<!-- markdownlint-capture -->\n"
+    out += "<!-- markdownlint-disable MD013 -->\n"
+    out += render_table(
+        [t("noise_sig.col_rule", lang=LANG),
+         t("noise_sig.col_schema", lang=LANG),
+         t("label.action", lang=LANG),
+         t("noise_sig.col_rc", lang=LANG),
+         t("noise_sig.col_filterable_flag", lang=LANG),
+         t("noise_sig.col_events", lang=LANG),
+         t("noise_sig.col_objects", lang=LANG),
+         t("noise_sig.col_first", lang=LANG),
+         t("noise_sig.col_last", lang=LANG)],
+        display,
+    )
+    out += "<!-- markdownlint-restore -->\n\n"
+    if len(detail) > len(display):
+        out += t("noise_sig.truncated", lang=LANG,
+                 n=len(detail) - len(display)) + "\n\n"
+    out += t("noise_sig.legend", lang=LANG) + "\n\n"
+    out += t("noise_sig.source", lang=LANG) + "\n\n"
+    return out, alarm_events
 
 
 def render_section_11_policy_ddl(policy_ddl_map, top_n=None):

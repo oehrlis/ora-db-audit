@@ -36,6 +36,7 @@ Files are run in sequence. Each query writes its output to a CSV file in the bun
 | `24-blind-spot-cdb.sql` | Blind-spot report, CDB scope (CONTAINERS() + cdb_* views, all open PDBs) | 5.1, 5.2 |
 | `25-policy-effectiveness.sql` | Policy effectiveness, PDB scope - enabled policies that reach nobody | 5.1, 5.2 |
 | `26-policy-effectiveness-cdb.sql` | Policy effectiveness, CDB scope (CONTAINERS() + cdb_* views) | 5.1, 5.2 |
+| `27-noise-signatures.sql` | Counts per report-side noise rule N1-N3, never-filter list and `DR$` alarm - filters nothing | - |
 <!-- markdownlint-restore -->
 
 Queries 08-12 and 15 support `--sample-rows N` via `ROWNUM <= N` injection for large audit trails.

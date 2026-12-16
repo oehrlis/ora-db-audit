@@ -1,0 +1,17 @@
+# query: noise_signatures
+# query_id: 27
+# dbsid: free
+# pdb: AUDITPDB1
+# generated: 2026-05-12T10:00:00+02:00
+# cis_controls:
+# date_range_days: 30
+# sampled: false
+# rules: N1,N2,N2-ALARM,N3,NEVER
+# schema: rule=KEEP|object_schema=PSEUDO:SCHEMA|action_name=KEEP|return_code=KEEP|filterable=KEEP|events=COUNT|distinct_objects=COUNT|first_seen=TIMESTAMP|last_seen=TIMESTAMP
+rule|object_schema|action_name|return_code|filterable|events|distinct_objects|first_seen|last_seen
+N2-ALARM|APP_NOTEXT|CREATE TABLE|0|NO|2|1|2026-05-10 22:14:03|2026-05-10 22:31:47
+NEVER|SYS|SELECT|0|NO|5|1|2026-05-01 08:00:12|2026-05-11 17:45:00
+N1|SYS|GRANT|0|YES|120|40|2026-04-13 02:00:05|2026-05-11 02:00:09
+N1|SYS|GRANT|1031|NO|1|1|2026-05-09 14:02:11|2026-05-09 14:02:11
+N2|APP_DOCS|CREATE TABLE|0|YES|36|12|2026-04-14 03:10:00|2026-05-11 03:10:44
+N3|SYS|TRUNCATE TABLE|0|YES|800|25|2026-04-12 22:00:01|2026-05-11 22:00:30

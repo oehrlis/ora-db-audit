@@ -129,6 +129,7 @@ QUERIES=(
     "24-blind-spot-cdb.sql"
     "25-policy-effectiveness.sql"
     "26-policy-effectiveness-cdb.sql"
+    "27-noise-signatures.sql"
 )
 
 # ------------------------------------------------------------------------------

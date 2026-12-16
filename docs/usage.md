@@ -344,6 +344,43 @@ and must not be squashed into one column.
 
 ---
 
+## UC-11: Noise Signatures - What Would a Filter Hide?
+
+A busy trail carries records that Oracle generates for itself: internal grants of
+`DBMS_REDEFINITION`, `DBMS_STATS` and Data Pump, Oracle Text index maintenance, the
+optimizer and AWR repository. Filtering them in the report or the SIEM ingest is
+legitimate - but every such filter is a blind spot in the evaluation. Query 27 makes the
+filter visible instead of silent: it counts the records per rule and removes nothing.
+
+<!-- markdownlint-disable MD013 MD060 -->
+| Rule | Signature (all parts must match) |
+|------|----------------------------------|
+| N1 | `GRANT` by `SYS` on a `SYS` object named `ORA_TEMP_%`, `ET$%` or `SYS_MTABLE_%`, grantee in the SQL text is `SYS` |
+| N2 | DDL on `DR$%`, `DR#%`, `SYS_IOT_TOP_%`, `SYS_IL%`, `SYS_LOB%` in a schema that owns a `CTXSYS` domain index |
+| N3 | `TRUNCATE`/`DELETE`/`INSERT`/`CREATE TABLE`/`DROP TABLE` by `SYS` on `SYS.WRI$_%`, `WRH$_%`, `WRM$_%`, `STATS_ADVISOR_%` |
+| N2-ALARM | `DR$`/`DR#` object in a schema **without** a `CTXSYS` index (`SYS` and `AUDSYS` included) - a finding |
+| NEVER | `AUDSYS.AUD$UNIFIED`, `SYS.AUD$`, `FGA_LOG$`, `USER$`, `SYSAUTH$`, `OBJAUTH$`, `DEFROLE$`, `LINK$`, `PROFILE$`, `USER_HISTORY$`, `ENC$`, every `MLOG$_%` and `AQ$%` |
+<!-- markdownlint-restore -->
+
+Principles:
+
+- **Signature, not name.** A filter on a name pattern alone (`%$%`) hides the never-filter
+  list and is bypassed by choosing an object name.
+- **Successful statements only.** `filterable = YES` requires `RETURN_CODE = 0`; a failed
+  statement with the same signature stays visible as a possible probe.
+- **Fixed schema.** An Oracle internal outside its expected schema is a finding, not noise.
+- **Never-filter list wins** over every rule.
+
+The schema list for N2 is derived per database (`DBA_INDEXES.ITYP_OWNER = 'CTXSYS'`),
+so the query needs `SELECT` on `DBA_INDEXES`. A text index dropped inside the analysis
+window leaves its last `DR$` records without an index - check an `N2-ALARM` against the
+DDL history before treating it as an incident.
+
+Report: section 7.6. The predicates for an actual filter are the `WHEN` branches of the
+`classified` CTE in `sql/27-noise-signatures.sql`, negated.
+
+---
+
 ## Detailed Use-Case Documentation
 
 For in-depth workflows, see:
