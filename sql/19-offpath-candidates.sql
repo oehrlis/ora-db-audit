@@ -77,7 +77,7 @@ GROUP BY
     NVL(dbusername, '(null)'),
     NVL(os_username, '(null)'),
     NVL(client_program_name, '(null)')
-ORDER BY action_count DESC
+ORDER BY "action_count" DESC
 FETCH FIRST &top_n ROWS ONLY;
 
 SET MARKUP CSV OFF

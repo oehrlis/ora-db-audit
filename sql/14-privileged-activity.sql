@@ -55,7 +55,12 @@ WHERE event_timestamp_utc >= SYSTIMESTAMP - NUMTODSINTERVAL(TO_NUMBER('&days'), 
                JOIN   dba_role_privs r
                       ON  UPPER(r.granted_role) = UPPER(e.entity_name)
                WHERE  UPPER(e.entity_type) = 'ROLE'
-                 AND  e.oracle_supplied     = 'NO'
+                 -- ORACLE_SUPPLIED lives in AUDIT_UNIFIED_POLICIES, not
+                 -- in AUDIT_UNIFIED_ENABLED_POLICIES (ORA-00904).
+                 AND  e.policy_name NOT IN (
+                          SELECT p.policy_name
+                          FROM   audit_unified_policies p
+                          WHERE  p.oracle_supplied = 'YES')
            )
       )
 GROUP BY dbusername, action_name, object_schema, object_name, return_code

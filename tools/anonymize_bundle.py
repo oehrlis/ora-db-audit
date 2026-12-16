@@ -6,8 +6,8 @@
 # Name.......: anonymize_bundle.py
 # Author.....: Stefan Oehrli (oes) stefan.oehrli@oradba.ch
 # Editor.....: Stefan Oehrli
-# Date.......: 2026.05.28
-# Version....: 0.2.0
+# Date.......: 2026.12.11
+# Version....: 0.3.0
 # Purpose....: Column-aware anonymiser for ora-db-audit CSV bundles. Each
 #              CSV carries a "# schema: col=TYPE_HINT|..." preamble line;
 #              this tool parses that hint and pseudonymises only the columns
@@ -21,6 +21,15 @@
 #                COUNT | TIMESTAMP | BYTES     copy as-is (numeric / temporal)
 #                REDACT                        replace non-empty value with
 #                                             "[REDACTED]"
+#                KEEP_MULTILINE                free text with embedded
+#                                             newlines (policy DDL): the
+#                                             whole data section is scrubbed
+#                                             as text - mapped values are
+#                                             replaced, ON schema.object
+#                                             names get pseudonyms, every
+#                                             other string literal except
+#                                             SYS_CONTEXT namespace and
+#                                             attribute is "[REDACTED]"
 #
 #              Cross-category dedup: a value that appears in DBUSER and
 #              OSUSER gets exactly one pseudonym (first category in fixed
@@ -47,6 +56,7 @@
 # ------------------------------------------------------------------------------
 # CHANGE LOG:
 # 2026.05.28  oes  Sanitised port from audit_pack-0.5.0                   0.2.0
+# 2026.12.11  oes  KEEP_MULTILINE scrubs free-text DDL instead of KEEP    0.3.0
 # ------------------------------------------------------------------------------
 
 import argparse
@@ -54,6 +64,7 @@ import csv
 import datetime as _dt
 import io
 import json
+import re
 import shutil
 import sys
 import tarfile
@@ -97,11 +108,45 @@ CATEGORY_ORDER = ("HOST", "DBUSER", "OSUSER", "CLIENT", "SCHEMA", "OBJECT",
 # (we keep the column unchanged to avoid data loss).
 VALID_KEEP_TYPES = {"KEEP", "COUNT", "TIMESTAMP", "BYTES", "TABLESPACE_STATE"}
 VALID_PSEUDO_TYPES = {f"PSEUDO:{c}" for c in CATEGORY_ORDER}
-VALID_TYPES = VALID_KEEP_TYPES | VALID_PSEUDO_TYPES | {"REDACT"}
+VALID_TYPES = (VALID_KEEP_TYPES | VALID_PSEUDO_TYPES
+               | {"REDACT", "KEEP_MULTILINE"})
 
 # Token written into REDACT cells. Kept short so the redacted bundle stays
 # diff-friendly against the original.
 REDACTED_TOKEN = "[REDACTED]"
+
+# --- Free-text scrubbing (KEEP_MULTILINE) ----------------------------------
+# A KEEP_MULTILINE column holds text with embedded newlines (DBMS_METADATA
+# policy DDL, spooled with QUOTE OFF). Its continuation lines are not CSV
+# rows, so per-column handling cannot reach them - the whole data section
+# below the header is scrubbed as one text instead.
+FREE_TEXT_HINT = "KEEP_MULTILINE"
+
+# Characters that belong to an Oracle identifier or host token. A mapped
+# value is only replaced when it is not part of a longer token.
+_TOKEN_CHARS = r"A-Za-z0-9_$#"
+
+# SQL string literal with '' as escaped quote.
+_LITERAL_RE = re.compile(r"'((?:[^']|'')*)'")
+
+# SYS_CONTEXT('namespace', 'attribute') - both arguments are structure,
+# not data, and stay readable.
+_SYS_CONTEXT_RE = re.compile(
+    r"SYS_CONTEXT\s*\(\s*('(?:[^']|'')*')\s*,\s*('(?:[^']|'')*')",
+    re.IGNORECASE,
+)
+
+# Dotted object reference outside literals: [ "]schema[ "] . [ "]object[ "].
+_OBJECT_REF_RE = re.compile(
+    rf'"?([{_TOKEN_CHARS}]+)"?\s*\.\s*"?([{_TOKEN_CHARS}]+)"?'
+)
+
+# Literal values that carry no customer data.
+SAFE_LITERALS = {"TRUE", "FALSE", "YES", "NO", "Y", "N", "NULL", ""}
+_NUMERIC_RE = re.compile(r"^[0-9]+$")
+_PSEUDONYM_RE = re.compile(
+    r"^(?:" + "|".join(CATEGORY_ORDER) + r")_[0-9]{3,}$"
+)
 
 # Default customer prefix for KEEP namespace (mirrors anonymize_audit_log.py).
 DEFAULT_CUSTOMER_PREFIX = ""
@@ -182,6 +227,92 @@ def find_schema_line(preamble):
 # Collection pass
 # ---------------------------------------------------------------------------
 
+def is_free_text(schema_cols):
+    """True when the file carries a KEEP_MULTILINE column and therefore
+    has to be scrubbed as text, not per column."""
+    return any(hint == FREE_TEXT_HINT for _name, hint in schema_cols)
+
+
+def _blank_literals(text):
+    """Return text with every string literal replaced by spaces of the same
+    length, so identifier scans never look inside literals."""
+    return _LITERAL_RE.sub(lambda m: " " * len(m.group(0)), text)
+
+
+def harvest_free_text(text):
+    """Collect object references (schema.object) outside literals from a
+    free-text section. Returns dict[category] -> set(values). Oracle system
+    schemas and their objects are left out - they stay readable."""
+    found = defaultdict(set)
+    for m in _OBJECT_REF_RE.finditer(_blank_literals(text)):
+        schema, obj = m.group(1), m.group(2)
+        if schema.upper() in ORACLE_SYSTEM_SCHEMAS:
+            continue
+        found["SCHEMA"].add(schema)
+        found["OBJECT"].add(obj)
+    return found
+
+
+def _mapping_pattern(mapping):
+    """Compile one case-insensitive alternation over all mapped values,
+    longest first, bounded so a value never matches inside a longer
+    token. Returns (pattern or None, lower-case lookup)."""
+    if not mapping:
+        return None, {}
+    lookup = {}
+    for value, pseudo in mapping.items():
+        lookup.setdefault(value.lower(), pseudo)
+    alternation = "|".join(
+        re.escape(v) for v in sorted(lookup, key=len, reverse=True)
+    )
+    pattern = re.compile(
+        rf"(?<![{_TOKEN_CHARS}])(?:{alternation})(?![{_TOKEN_CHARS}])",
+        re.IGNORECASE,
+    )
+    return pattern, lookup
+
+
+def _literal_is_safe(content):
+    value = content.strip().upper()
+    return (value in SAFE_LITERALS
+            or bool(_NUMERIC_RE.match(value))
+            or bool(_PSEUDONYM_RE.match(value)))
+
+
+def _redact_literals(text):
+    """Redact every string literal in text that is not structure: the
+    SYS_CONTEXT namespace and attribute, booleans, numbers and pseudonyms
+    stay. A literal that itself holds SQL (the WHEN condition of a policy,
+    with '' quoting) is unescaped, scrubbed recursively and re-escaped."""
+    keep_spans = set()
+    for m in _SYS_CONTEXT_RE.finditer(text):
+        keep_spans.add(m.span(1))
+        keep_spans.add(m.span(2))
+
+    def _sub(m):
+        if m.span(0) in keep_spans:
+            return m.group(0)
+        content = m.group(1)
+        if "''" in content:
+            inner = _redact_literals(content.replace("''", "'"))
+            return "'" + inner.replace("'", "''") + "'"
+        if _literal_is_safe(content):
+            return m.group(0)
+        return f"'{REDACTED_TOKEN}'"
+
+    return _LITERAL_RE.sub(_sub, text)
+
+
+def anonymise_free_text(text, mapping):
+    """Scrub a free-text section: replace mapped values in place, then
+    redact the remaining string literals. Fail-closed - a literal that is
+    not recognised as structure is redacted, not kept."""
+    pattern, lookup = _mapping_pattern(mapping)
+    if pattern is not None:
+        text = pattern.sub(lambda m: lookup[m.group(0).lower()], text)
+    return _redact_literals(text)
+
+
 def _csv_rows(data_lines):
     """Yield (header_row, data_row_iter) for a CSV body. The first row is
     the column-header line emitted by SQL*Plus (with or without quotes,
@@ -226,6 +357,15 @@ def collect_values(csv_files):
             # Empty data section - still record the meta so we copy the
             # preamble through unchanged.
             file_meta[path] = (preamble, schema_cols, None, [])
+            continue
+
+        if is_free_text(schema_cols):
+            # Continuation lines are not CSV rows - harvest from the text
+            # below the header, not per column.
+            body = "".join(data_lines[1:])
+            for category, values in harvest_free_text(body).items():
+                collected[category].update(values)
+            file_meta[path] = (preamble, schema_cols, header_row, data_rows)
             continue
 
         # Per-column harvest.
@@ -386,6 +526,13 @@ def _emit_csv_text(header_row, data_rows, original_data_lines):
 def write_anonymised_csv(out_path, preamble, schema_cols, header_row,
                          data_rows, original_data_lines, mapping):
     """Write a single anonymised CSV file."""
+    if is_free_text(schema_cols) and original_data_lines:
+        # Header line verbatim, the rest scrubbed as one text.
+        header_line = original_data_lines[0]
+        body = anonymise_free_text("".join(original_data_lines[1:]), mapping)
+        out_path.write_text("".join(preamble) + header_line + body,
+                            encoding="utf-8")
+        return
     new_rows = [
         anonymise_row(row, schema_cols, mapping) for row in data_rows
     ]

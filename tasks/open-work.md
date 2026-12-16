@@ -1,4 +1,61 @@
-# ora-db-audit - Task Backlog
+# ora-db-audit - Open Work
+
+Renamed from `tasks/todo.md` on 2026-12-11 (one checkbox file per repo).
+
+## v1.11.0 preparation (2026-12-11, branch feat/v1.11.0-prep)
+
+Scope today: fixes and release preparation only - no tag, no push, no GitHub release.
+
+| Task | Status |
+| --- | --- |
+| Noise-signature query (rules N1-N3, never-filter list) as SQL plus report section | open -> today |
+| CIS label per DB version (19c `5.1.x`, 23ai/26ai `5.x`) in sql/17, sql/23, sql/24 and the report | open -> today |
+| `bin/ora-db-audit.sh` aborts with `CDPATH` set | open -> today |
+| CI syntax gate for Python 3.6 (`tools/*.py`) | open -> today |
+| Anonymizer schema type `KEEP_MULTILINE` (currently WARN + KEEP) | open -> today |
+| CHANGELOG + VERSION 1.11.0 | open -> today, no tag |
+| One GitHub issue per fix, PR with `Closes #n` | not today - outward-facing, decision Stefan |
+| `tasks/` tracked in this public repo (rule: gitignored + worknotes symlink) | not today - decision Stefan |
+
+### Session decisions (reversible)
+
+- [x] Version 1.11.0 (minor): new query and report section, no breaking change
+- [x] Noise rules are reported as counts per rule, never silently removed from other sections - the report shows
+  what a filter would hide; the trail and the other sections stay complete
+- [x] Rule N2 (Oracle Text internals) is generic: it applies only in schemas that own a `CTXSYS` domain index
+  (`DBA_INDEXES.ITYP_OWNER = 'CTXSYS'`), no fixed schema name
+
+### Progress
+
+- [x] Step 1: inventory and trail (this file) - `44021aa`
+- [x] Step 2: `CDPATH` fix in `bin/ora-db-audit.sh` and `scripts/bump_version.sh`, bats regression test - `5fb6ff2`
+- [x] Step 3: Python 3.6 gate (`scripts/check_py36.py`, `make lint-py36`, CI job `lint-py36` in the
+  `python:3.6-slim` container; negative test: misplaced `__future__` and `dataclasses` both fail) - `2a3dcb2`
+- [x] Step 4: `KEEP_MULTILINE` scrubs policy DDL as free text (finding RA-ora-db-audit-011) - `6c4e591`
+- [x] Step 5: CIS label per DB version: `CIS_NUMBERING` in `sql/00-setup.sql`, column `cis_label` in `sql/17`,
+  `# cis_numbering:` in 17/23/24, report labels from the bundle version - `361c44b`. Checked read-only on lab
+  19c (5.1.1-5.1.5) and 26ai (5.1-5.5)
+- [x] Step 6: noise signatures N1-N3 - `sql/27-noise-signatures.sql`, report section 7.6, fixture and 6 pytest
+  cases, UC-11 in `docs/usage.md` - `a15a174`. Session decision (reversible, 2026-12-16): the N2 action list
+  follows the register exactly (`ALTER INDEX` from the draft removed)
+- [x] Step 7: CHANGELOG `[1.11.0] - 2026-12-16`, VERSION 1.11.0 - no tag
+- [x] Step 8: live run on seclab db19 (19.27, LABPDB1) and audit26 (23.26.3, AUDITPDB1), approved by Stefan
+  2026-12-16. Query 27 clean on both. Found four pre-existing ORA-00904 failures (queries 10, 14, 19, 22) that the
+  collection reported as done - fixed with FAILED detection and exit 3, issue #10 - `a403dd6`. Session decision
+  (reversible): seclab db26 did not start (recovery area full, ORA-19809) - not cleaned up (shared lab), 26ai run
+  on audit26 instead
+- [ ] Step 9 (approved 2026-12-16): issues #5-#10, PR with `Closes #n`, merge by Stefan, tag `v1.11.0`, GitHub
+  release from the CHANGELOG [P1] (due: 2026-12-18)
+- [ ] seclab db26: recovery area full (ORA-19809/16038), instance terminates at start - oradba-labs owner to decide
+  on cleanup [P2] (due: 2027-01-15)
+
+### Findings during the session
+
+- [ ] `sql/17-cis-coverage.sql` runs longer than 60 s in `CDB$ROOT` on 26ai (23.26.4 Free) - pre-existing, the
+  unchanged HEAD version shows the same; 19c returns at once. Analyse the plan (dictionary views, MINUS CTEs)
+  [P2] (due: 2027-01-15)
+- [ ] `tools/anonymize_bundle.py` still copies CSV files without a `# schema:` line unchanged (fail-open,
+  RA-ora-db-audit-012) - not part of this release [P2] (due: 2027-01-15)
 
 ## Completed
 

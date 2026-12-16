@@ -173,7 +173,8 @@
 
 ### RA-ora-db-audit-011 - policy_ddl bleibt im .anon-Bundle Klartext (KEEP_MULTILINE unbekannt)
 
-- status: offen
+- status: behoben auf Branch feat/v1.11.0-prep (2026-12-11, v1.11.0, noch nicht gemerged) - KEEP_MULTILINE scrubbt
+  den Datenteil als Freitext, Test `tests/python/test_anonymize_free_text.py`
 - schwere: hoch
 - rolle: security
 - ort: sql/16-policy-ddl.sql

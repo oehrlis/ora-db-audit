@@ -88,7 +88,7 @@ GROUP BY
     NVL(userhost, '(null)'),
     NVL(client_program_name, '(null)'),
     NVL(TO_CHAR(return_code), '0')
-ORDER BY executions DESC
+ORDER BY "executions" DESC
 FETCH FIRST TO_NUMBER('&top_n') ROWS ONLY;
 
 SET MARKUP CSV OFF

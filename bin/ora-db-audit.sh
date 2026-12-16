@@ -86,9 +86,11 @@ AI_OP_PATH=""
 EXPORT_SIEM_FORMAT=""
 EXPORT_SIEM_OUTPUT=""
 PYTHON_BIN=""
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CDPATH= keeps cd from echoing a matched CDPATH entry into the substitution
+# (with CDPATH set, the result would be two lines and every path breaks).
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 # Repo root = one level up (bin/ -> repo).
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(CDPATH='' cd -- "${SCRIPT_DIR}/.." >/dev/null && pwd)"
 # Read version from VERSION file; fall back to hardcoded value.
 if [[ -r "${REPO_ROOT}/VERSION" ]]; then
     SCRIPT_VERSION="$(tr -d '[:space:]' < "${REPO_ROOT}/VERSION")"
@@ -127,6 +129,7 @@ QUERIES=(
     "24-blind-spot-cdb.sql"
     "25-policy-effectiveness.sql"
     "26-policy-effectiveness-cdb.sql"
+    "27-noise-signatures.sql"
 )
 
 # ------------------------------------------------------------------------------
@@ -948,7 +951,7 @@ run() {
     # directory that contains the bundle file (not ${PWD}/audit_bundle).
     if [[ -n "${FROM_BUNDLE}" && ${OUTPUT_DIR_EXPLICIT} -eq 0 ]]; then
         local bundle_abs
-        bundle_abs="$(cd "$(dirname "${FROM_BUNDLE}")" && pwd)"
+        bundle_abs="$(CDPATH='' cd -- "$(dirname "${FROM_BUNDLE}")" >/dev/null && pwd)"
         OUTPUT_DIR="${bundle_abs}"
     fi
 
@@ -1040,7 +1043,13 @@ run() {
         q_stem="${q%.sql}"
         q_csv="${bundle_dir}/${q_stem//-/_}.csv"
 
-        if [[ -s "${q_csv}" ]]; then
+        # A failed statement still spools its preamble, so a non-empty CSV
+        # is not proof of success: look for the sqlplus error line itself.
+        if [[ -s "${q_csv}" ]] && grep -qE '^(ORA|SP2)-[0-9]+' "${q_csv}"; then
+            printf ' FAILED - %s (%ds)\n' \
+                "$(grep -m1 -E '^(ORA|SP2)-[0-9]+' "${q_csv}")" "${q_elapsed}"
+            q_failed=$(( q_failed + 1 ))
+        elif [[ -s "${q_csv}" ]]; then
             printf ' done (%ds)\n' "${q_elapsed}"
         else
             printf ' FAILED - no CSV output (%ds)\n' "${q_elapsed}"
@@ -1049,7 +1058,7 @@ run() {
     done
 
     if (( q_failed > 0 )); then
-        err "${q_failed} query output(s) missing - check ${bundle_dir}/_sqlplus.log"
+        err "${q_failed} query output(s) failed or missing - check the FAILED lines and ${bundle_dir}/_sqlplus.log"
     fi
 
     write_manifest "${bundle_dir}" "${dbsid}" "${ts}"
@@ -1098,6 +1107,13 @@ run() {
 
     if [[ -n "${EXPORT_SIEM_FORMAT}" ]]; then
         export_siem "${report_target}" "${EXPORT_SIEM_FORMAT}" "${EXPORT_SIEM_OUTPUT}"
+    fi
+
+    # The bundle is still written so the successful queries are usable, but
+    # an incomplete bundle must not end with exit code 0.
+    if (( q_failed > 0 )); then
+        err "bundle incomplete: ${q_failed} query/queries failed - exit 3"
+        return 3
     fi
 }
 

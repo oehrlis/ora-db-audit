@@ -119,6 +119,15 @@ help: ## Show this help message
 .PHONY: lint
 lint: lint-shell lint-markdown ## Run all lint checks
 
+PY36_IMAGE ?= python:3.6-slim
+
+.PHONY: lint-py36
+lint-py36: ## Compile + import tools/*.py on Python 3.6 (docker, $(PY36_IMAGE))
+	@command -v docker >/dev/null 2>&1 || { \
+		echo "Error: docker not found - lint-py36 needs it for $(PY36_IMAGE)"; exit 1; }
+	@docker run --rm -v "$(CURDIR):/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 \
+		$(PY36_IMAGE) python scripts/check_py36.py tools
+
 .PHONY: lint-shell
 lint-shell: ## Lint shell scripts with shellcheck
 	@if [[ -z "$(SHELLCHECK)" ]]; then \
@@ -231,7 +240,7 @@ dist-verify: ## Verify the built distribution tarball and .b64
 	fi
 	@echo "tarball: $(DIST_PACK_TARBALL)"
 	@tar -tzf "$(DIST_PACK_TARBALL)" | sort
-	@for f in bin/ora-db-audit.sh ora-db-audit tools/audit_report.py tools/anonymize_bundle.py tools/export_siem.py README.md CHANGELOG.md sql/23-blind-spot-pdb.sql sql/24-blind-spot-cdb.sql sql/25-policy-effectiveness.sql sql/26-policy-effectiveness-cdb.sql sql/standalone/blind-spot-pdb.sql sql/standalone/blind-spot-cdb.sql sql/standalone/README.md; do \
+	@for f in bin/ora-db-audit.sh ora-db-audit tools/audit_report.py tools/anonymize_bundle.py tools/export_siem.py README.md CHANGELOG.md sql/23-blind-spot-pdb.sql sql/24-blind-spot-cdb.sql sql/25-policy-effectiveness.sql sql/26-policy-effectiveness-cdb.sql sql/27-noise-signatures.sql sql/standalone/blind-spot-pdb.sql sql/standalone/blind-spot-cdb.sql sql/standalone/README.md; do \
 		if ! tar -tzf "$(DIST_PACK_TARBALL)" | grep -q "$(DIST_PACK_NAME)/$$f$$"; then \
 			echo "ERROR: $$f missing from tarball" >&2; \
 			exit 1; \

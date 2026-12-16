@@ -334,7 +334,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> **{n} CIS-Policy/ies vorhanden aber deaktiviert** "
             "(WARN). Policies existieren, sind aber nicht aktiv."
         ),
-        "cis.all_pass": "> Alle CIS 5.1-5.5 Anforderungen vollständig abgedeckt (PASS).",
+        "cis.all_pass": "> Alle CIS {cis_range} Anforderungen vollständig abgedeckt (PASS).",
         "cis.coverage_note": (
             "_Abdeckung wird durch Aktions-Vergleich ermittelt (nicht durch Policy-Namen). "
             "PARTIAL = Policy mit WHEN-Bedingung oder eingeschränktem User-Scope. "
@@ -655,6 +655,55 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "policy_eff.col_entity_type": "Typ",
         "policy_eff.source_pdb": "Quelle: `25_policy_effectiveness.csv`",
         "policy_eff.source_cdb": "Quelle: `26_policy_effectiveness_cdb.csv`",
+        "section.07_6_noise_sig": "7.6 Rauschsignaturen (was ein Auswertungsfilter verbergen würde)",
+        "noise_sig.intro": (
+            "Die Abfrage zählt Trail-Records, die auf die Auswertungsfilter "
+            "N1-N3 passen. Es wird nichts gefiltert: die übrigen Abschnitte "
+            "und der Trail bleiben vollständig. Die Tabelle zeigt, was ein "
+            "Filter im Report oder im SIEM-Ingest ausblenden würde. N1 = "
+            "interne GRANTs von `SYS` an `SYS` auf Redefinition-, Statistik- "
+            "und Data-Pump-Temp-Objekte; N2 = Oracle-Text-Internas "
+            "(`DR$`, `DR#`, ...) in einem Schema mit `CTXSYS`-Index; N3 = "
+            "Pflege des Optimizer-, AWR- und Advisor-Repositorys durch `SYS`."
+        ),
+        "noise_sig.none": (
+            "Keine Records auf N1-N3, der Negativliste oder dem "
+            "`DR$`-Alarm im Analysezeitraum."
+        ),
+        "noise_sig.alarm": (
+            "**Alarm N2-ALARM: {n} Events** auf `DR$`/`DR#`-Objekten in einem "
+            "Schema ohne Oracle-Text-Index (auch `SYS`/`AUDSYS`). Das ist kein "
+            "Rauschen, sondern ein Befund - Objektname, Ausführenden und "
+            "Zeitpunkt im Trail prüfen. Harmlose Ursache: ein Text-Index, der "
+            "im Zeitraum gelöscht wurde."
+        ),
+        "noise_sig.legend": (
+            "_Filterbar = `YES` nur für N1-N3 mit `RETURN_CODE = 0`. Ein "
+            "fehlgeschlagenes Statement mit derselben Signatur bleibt sichtbar "
+            "(möglicher Tastversuch). `NEVER` = Negativliste (Trail selbst, "
+            "`USER$`, Rechte-, Link-, Passwort- und TDE-Kataloge, `MLOG$_%`, "
+            "`AQ$%`) - nie filtern, auch wenn eine Regel technisch passt. "
+            "Kein Filter auf einen Namen allein (`%$%`): er verbirgt die "
+            "Negativliste und ist mit der Wahl eines Objektnamens umgangen._"
+        ),
+        "noise_sig.truncated": (
+            "_{n} weitere Zeilen. Vollständige Liste: "
+            "`27_noise_signatures.csv` im Bundle._"
+        ),
+        "noise_sig.csv_missing": (
+            "_(27_noise_signatures.csv nicht im Bundle - Bundle mit "
+            "ora-db-audit 1.11.0 oder neuer sammeln.)_"
+        ),
+        "noise_sig.col_rule": "Regel",
+        "noise_sig.col_schema": "Schema",
+        "noise_sig.col_events": "Events",
+        "noise_sig.col_filterable": "davon filterbar",
+        "noise_sig.col_filterable_flag": "Filterbar",
+        "noise_sig.col_rc": "Return-Code",
+        "noise_sig.col_objects": "Objekte",
+        "noise_sig.col_first": "Erstes Event (UTC)",
+        "noise_sig.col_last": "Letztes Event (UTC)",
+        "noise_sig.source": "Quelle: `27_noise_signatures.csv`",
         "blind_spot.source_pdb": "Quelle: `23_blind_spot_pdb.csv`",
         "blind_spot.source_cdb": "Quelle: `24_blind_spot_cdb.csv`",
         "label.coverage_status": "Coverage-Status",
@@ -702,7 +751,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "enthält Aktionen die nur auf Oracle 26ai existieren: "
             "`MLE MODULE`, `MLE ENV`, `DOMAIN`, `PROPERTY GRAPH`. "
             "Auf Oracle 19c werden diese beim Deployment übersprungen "
-            "(ORA-46351). CIS 5.1 Abdeckung gilt unabhängig von der "
+            "(ORA-46351). CIS {cis_ddl} Abdeckung gilt unabhängig von der "
             "installierten DB-Version."
         ),
 
@@ -719,10 +768,10 @@ MESSAGES: Dict[str, Dict[str, str]] = {
 
         # G-04 + G-10: Section 6 subsections
         "section.06_1_priv": "6.1 Privilegierte User-Aktivität",
-        "section.06_2_crit_pkg": "6.2 Kritische Packages - CIS 5.1.3 (ODB_LOC_CRIT_PKG_V2)",
+        "section.06_2_crit_pkg": "6.2 Kritische Packages - CIS {cis_pkg} (ODB_LOC_CRIT_PKG_V2)",
         "section.06_3_dev": "6.3 Developer-Aktivität (BY-USER Policy-Bindungen)",
         "section.06_2_intro": (
-            "EXECUTE-Events auf die 19 CIS Benchmark 5.1.3 kritischen SYS-Packages "
+            "EXECUTE-Events auf die kritischen SYS-Packages aus CIS Benchmark {cis_pkg} "
             "(Scope: `ODB_LOC_CRIT_PKG_V2`). Zeigt wer welches sicherheitskritische "
             "Package wann und von wo ausgeführt hat."
         ),
@@ -738,7 +787,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> ℹ️ **Hinweis:** Keine aktive Policy mit `CRIT_PKG` im Namen gefunden. "
             "Events kommen möglicherweise nur von `ORA$MANDATORY` (DBMS_FGA, "
             "DBMS_AUDIT_MGMT). `ODB_LOC_CRIT_PKG_V2` deployen und aktivieren "
-            "für vollständige CIS 5.1.3 Abdeckung."
+            "für vollständige CIS {cis_pkg} Abdeckung."
         ),
         "dev.policies_found": (
             "**{n} BY-USER Policy-Bindung(en)** für nicht-Standard-Accounts aktiv:"
@@ -1038,7 +1087,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "> **{n} CIS policy/ies present but disabled** "
             "(WARN). Policies exist but are not active."
         ),
-        "cis.all_pass": "> All CIS 5.1-5.5 requirements fully covered (PASS).",
+        "cis.all_pass": "> All CIS {cis_range} requirements fully covered (PASS).",
         "cis.coverage_note": (
             "_Coverage determined by action comparison (not policy names). "
             "PARTIAL = policy has WHEN condition or restricted user scope. "
@@ -1352,6 +1401,55 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "policy_eff.col_entity_type": "Type",
         "policy_eff.source_pdb": "Source: `25_policy_effectiveness.csv`",
         "policy_eff.source_cdb": "Source: `26_policy_effectiveness_cdb.csv`",
+        "section.07_6_noise_sig": "7.6 Noise Signatures (what a report-side filter would hide)",
+        "noise_sig.intro": (
+            "The query counts trail records that match the report-side "
+            "filters N1-N3. Nothing is filtered: the other sections and the "
+            "trail stay complete. The table shows what a filter in the report "
+            "or the SIEM ingest would hide. N1 = internal grants from `SYS` "
+            "to `SYS` on redefinition, statistics and Data Pump temp objects; "
+            "N2 = Oracle Text internals (`DR$`, `DR#`, ...) in a schema that "
+            "owns a `CTXSYS` index; N3 = maintenance of the optimizer, AWR "
+            "and advisor repository by `SYS`."
+        ),
+        "noise_sig.none": (
+            "No records on N1-N3, the never-filter list or the `DR$` alarm "
+            "in the analysis window."
+        ),
+        "noise_sig.alarm": (
+            "**Alarm N2-ALARM: {n} events** on `DR$`/`DR#` objects in a "
+            "schema without an Oracle Text index (`SYS`/`AUDSYS` included). "
+            "This is not noise but a finding - check object name, actor and "
+            "time in the trail. Benign cause: a text index that was dropped "
+            "within the window."
+        ),
+        "noise_sig.legend": (
+            "_Filterable = `YES` only for N1-N3 with `RETURN_CODE = 0`. A "
+            "failed statement with the same signature stays visible "
+            "(possible probe). `NEVER` = never-filter list (the trail itself, "
+            "`USER$`, privilege, link, password and TDE catalogs, `MLOG$_%`, "
+            "`AQ$%`) - never filter these, even if a rule technically "
+            "matches. No filter on a name alone (`%$%`): it hides the "
+            "never-filter list and is bypassed by choosing an object name._"
+        ),
+        "noise_sig.truncated": (
+            "_{n} more rows. Full list: `27_noise_signatures.csv` in the "
+            "bundle._"
+        ),
+        "noise_sig.csv_missing": (
+            "_(27_noise_signatures.csv not in the bundle - collect the bundle "
+            "with ora-db-audit 1.11.0 or later.)_"
+        ),
+        "noise_sig.col_rule": "Rule",
+        "noise_sig.col_schema": "Schema",
+        "noise_sig.col_events": "Events",
+        "noise_sig.col_filterable": "of which filterable",
+        "noise_sig.col_filterable_flag": "Filterable",
+        "noise_sig.col_rc": "Return Code",
+        "noise_sig.col_objects": "Objects",
+        "noise_sig.col_first": "First Event (UTC)",
+        "noise_sig.col_last": "Last Event (UTC)",
+        "noise_sig.source": "Source: `27_noise_signatures.csv`",
         "blind_spot.source_pdb": "Source: `23_blind_spot_pdb.csv`",
         "blind_spot.source_cdb": "Source: `24_blind_spot_cdb.csv`",
         "label.coverage_status": "Coverage Status",
@@ -1399,7 +1497,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
             "includes actions that only exist on Oracle 26ai: "
             "`MLE MODULE`, `MLE ENV`, `DOMAIN`, `PROPERTY GRAPH`. "
             "On Oracle 19c these are skipped at deployment time "
-            "(ORA-46351). CIS 5.1 coverage applies regardless of "
+            "(ORA-46351). CIS {cis_ddl} coverage applies regardless of "
             "the installed DB version."
         ),
 
@@ -1416,10 +1514,10 @@ MESSAGES: Dict[str, Dict[str, str]] = {
 
         # G-04 + G-10: Section 6 subsections
         "section.06_1_priv": "6.1 Privileged User Activity",
-        "section.06_2_crit_pkg": "6.2 Critical Packages - CIS 5.1.3 (ODB_LOC_CRIT_PKG_V2)",
+        "section.06_2_crit_pkg": "6.2 Critical Packages - CIS {cis_pkg} (ODB_LOC_CRIT_PKG_V2)",
         "section.06_3_dev": "6.3 Developer Activity (BY-USER Policy Bindings)",
         "section.06_2_intro": (
-            "EXECUTE events on the 19 CIS Benchmark 5.1.3 critical SYS packages "
+            "EXECUTE events on the critical SYS packages of CIS Benchmark {cis_pkg} "
             "(scope: `ODB_LOC_CRIT_PKG_V2`). Shows who executed which "
             "security-critical package, when, and from where."
         ),
@@ -1434,7 +1532,7 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "pkg.policy_missing_note": (
             "> ℹ️ **Note:** No active policy with `CRIT_PKG` in the name found. "
             "Events may come from `ORA$MANDATORY` only (DBMS_FGA, DBMS_AUDIT_MGMT). "
-            "Deploy and enable `ODB_LOC_CRIT_PKG_V2` for full CIS 5.1.3 coverage."
+            "Deploy and enable `ODB_LOC_CRIT_PKG_V2` for full CIS {cis_pkg} coverage."
         ),
         "dev.policies_found": (
             "**{n} BY-USER policy binding(s)** for non-standard accounts active:"
