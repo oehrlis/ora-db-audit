@@ -27,7 +27,7 @@ SET MARKUP CSV ON DELIMITER '|' QUOTE OFF
 SELECT
     NVL(object_schema, '(null)')                                 AS "object_schema",
     NVL(object_name, '(null)')                                   AS "object_name",
-    NVL(object_type, '(null)')                                   AS "object_type",
+    NVL(&UAT_OBJECT_TYPE, '(null)')                              AS "object_type",
     COUNT(*)                                                     AS "events",
     COUNT(DISTINCT dbusername)                                   AS "distinct_users",
     COUNT(DISTINCT action_name)                                  AS "distinct_actions"
@@ -36,7 +36,7 @@ WHERE event_timestamp_utc >= SYSTIMESTAMP - NUMTODSINTERVAL(TO_NUMBER('&days'), 
   AND dbid = con_id_to_dbid(SYS_CONTEXT('USERENV','CON_ID'))
   AND object_name IS NOT NULL
   &SAMPLE_WHERE
-GROUP BY object_schema, object_name, object_type
+GROUP BY object_schema, object_name, &UAT_OBJECT_TYPE
 ORDER BY 4 DESC
 FETCH FIRST TO_NUMBER('&top_n') ROWS ONLY;
 

@@ -70,6 +70,26 @@ bundle from an older version renders, section 7.6 then names the missing CSV.
 
 ### Fixed
 
+- **Four queries failed with ORA-00904 and the collection reported them as done** -
+  found in the lab run for this release (19.27 and 23.26.3), present since v1.8.0
+  or earlier. Every affected bundle lacked these sections without any warning:
+  - `sql/19-offpath-candidates.sql` and `sql/22-crit-pkg-executions.sql` ordered
+    by an unquoted alias of a quoted lowercase column (`ORDER BY action_count`
+    for `AS "action_count"`) - both releases
+  - `sql/14-privileged-activity.sql` read `ORACLE_SUPPLIED` from
+    `AUDIT_UNIFIED_ENABLED_POLICIES`; the column exists only in
+    `AUDIT_UNIFIED_POLICIES` - both releases
+  - `sql/10-top-objects.sql` read `UNIFIED_AUDIT_TRAIL.OBJECT_TYPE`, which exists
+    from 23ai on - 19c only. `sql/00-setup.sql` now defines `UAT_OBJECT_TYPE`
+    (`object_type` on 23ai/26ai, the literal `(n/a)` on 19c)
+
+  The root cause of the silence: a failed statement still spools the CSV
+  preamble, and the collection only checked that the CSV was not empty. It now
+  looks for the `ORA-`/`SP2-` line, prints `FAILED - <error>` for that query,
+  still writes the bundle for the queries that worked, and exits with **3**
+  instead of 0. bats test with a fake `sqlplus`
+  (`tests/bats/test-query-failure.bats`). After the fix: 27 CSVs, no error line,
+  exit 0 on lab 19.27 (LABPDB1) and 23.26.3 (AUDITPDB1).
 - **`bin/ora-db-audit.sh` aborted with `CDPATH` set** - `$(cd ... && pwd)`
   printed the directory twice when `CDPATH` matched, so `SCRIPT_DIR` held two
   lines. Path resolution in `bin/ora-db-audit.sh` and `scripts/bump_version.sh`

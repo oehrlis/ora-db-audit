@@ -67,6 +67,9 @@ COLUMN x_ver NEW_VALUE DB_VERSION    NOPRINT
 -- them 5.1.1-5.1.5, CIS 23ai/26ai 5.1-5.5. Queries keep the flat key 5.1-5.5
 -- and state the numbering in their preamble (# cis_numbering:).
 COLUMN x_cis NEW_VALUE CIS_NUMBERING NOPRINT
+-- UNIFIED_AUDIT_TRAIL.OBJECT_TYPE exists from 23ai on; 19c has no such
+-- column (ORA-00904). Queries use &UAT_OBJECT_TYPE instead of the column.
+COLUMN x_objtype NEW_VALUE UAT_OBJECT_TYPE NOPRINT
 
 SELECT
     TO_CHAR(SYSDATE,     'YYYYMMDD_HH24MISS')                AS x_ts,
@@ -79,7 +82,13 @@ SELECT
                 THEN '19c'
                 ELSE 'flat'
             END
-     FROM v$instance)                                        AS x_cis
+     FROM v$instance)                                        AS x_cis,
+    (SELECT CASE
+                WHEN TO_NUMBER(REGEXP_SUBSTR(version, '^[0-9]+')) < 23
+                THEN '''(n/a)'''
+                ELSE 'object_type'
+            END
+     FROM v$instance)                                        AS x_objtype
 FROM DUAL;
 
 -- SQL*Plus settings for clean CSV output.
