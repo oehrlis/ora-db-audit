@@ -23,6 +23,9 @@
 - INV-7: Echte Bundles und `*.mapping.json` sind gitignoriert und nie getrackt
 - INV-8: Das `.anon`-Bundle traegt keine Kundenwerte im Klartext; unbekannter Schema-Typ oder
   CSV ohne Schema-Zeile bricht ab statt durchzureichen (fail-closed)
+- INV-9: Keine Abdeckungs-, PASS- oder Mode-Aussage ist guenstiger, als die gelesenen Daten belegen; ein
+  fehlgeschlagener oder nicht lesbarer Teil (Setup, PDB-Wechsel, Dictionary-View) erscheint als FAILED oder
+  unbekannt, nie als abgedeckt
 - Zuordnung: Kundendaten in der Historie -> `INV-2`, im Baum -> `INV-1`; Credential in der
   Historie -> `history`, im Baum -> `secret`
 
