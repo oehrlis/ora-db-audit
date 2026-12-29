@@ -7,6 +7,14 @@ This project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Review lens: invariant INV-9** (`docs/review-lens.md`) - no coverage, PASS or
+  audit-mode statement may be more favourable than the data read; a failed or
+  unreadable part (setup, PDB switch, dictionary view) shows as FAILED or unknown.
+  Added by the repo audit of 2026-12-29; the findings themselves stay in the
+  maintainer's private register.
+
 ### Removed
 
 - **`tasks/` and `.claude/aitk.toml` from version control** - maintainer work notes
