@@ -157,7 +157,7 @@ Options:
                        executive summary.
   --connect "CONN"     sqlplus connect string (default: "${CONNECT}")
                        Examples: "/ as sysdba"
-                                 "auditadmin/secret@ISC"
+                                 "auditadmin/<password>@ORCLPDB1"
                                  "/@APP_AUDIT" (with wallet)
   --pdb NAME           Switch to PDB NAME after connect via
                        ALTER SESSION SET CONTAINER. Required for

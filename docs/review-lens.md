@@ -16,7 +16,8 @@
 - INV-2: Neue Commits (Diff und Message) tragen keine Kundendaten; Altlasten der Historie
   stehen im Register
 - INV-3: `git ls-files .claude` liefert hoechstens `CLAUDE.md` und `aitk.toml`
-- INV-4: Die Queries unter `sql/` aendern die Datenbank nicht - ausser `ALTER SESSION`
+- INV-4: Die Queries unter `sql/` aendern die Datenbank nicht - ausser `ALTER SESSION` und
+  Session-Einstellungen wie `DBMS_METADATA.SET_TRANSFORM_PARAM(SESSION_TRANSFORM, ...)`
 - INV-5: README nennt die DB-Privilegien des Tools, und die Liste in `docs/installation.md`
   deckt jedes Dictionary-Objekt, das `sql/` liest
 - INV-6: Jedes Enable-/DROP-Beispiel fuer Audit-Policies nennt das passende `NOAUDIT POLICY`

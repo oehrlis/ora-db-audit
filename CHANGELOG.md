@@ -14,6 +14,14 @@ This project adheres to Semantic Versioning.
   unreadable part (setup, PDB switch, dictionary view) shows as FAILED or unknown.
   Added by the repo audit of 2026-12-29; the findings themselves stay in the
   maintainer's private register.
+- **Review lens: INV-4 wording** - session-only settings such as
+  `DBMS_METADATA.SET_TRANSFORM_PARAM(SESSION_TRANSFORM, ...)` count like
+  `ALTER SESSION`; no code change.
+
+### Fixed
+
+- **`--help` connect example** - the TNS alias in the `--connect` example is now
+  the generic `ORCLPDB1`, and the password is a `<password>` placeholder.
 
 ### Removed
 
